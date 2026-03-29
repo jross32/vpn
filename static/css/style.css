@@ -316,6 +316,26 @@ code, pre {
 
 .form-actions { display: flex; gap: .75rem; align-items: center; }
 
+.config-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .4rem;
+}
+.config-label-row label { margin-bottom: 0; }
+
+.pubkey-box {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .6rem .9rem;
+  overflow-x: auto;
+}
+.pubkey-box code { flex: 1; font-size: .82rem; word-break: break-all; color: var(--green); }
+
 .info-card { margin-top: 0; }
 .info-card h2 { font-size: 1rem; margin-bottom: .75rem; }
 .info-card ul { padding-left: 1.25rem; }

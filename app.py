@@ -219,6 +219,37 @@ def remove_peer(location_id: str):
     return redirect(url_for("locations"))
 
 
+@app.route("/api/generate_keys")
+def api_generate_keys():
+    """Generate a WireGuard keypair server-side and return a ready-to-edit config template."""
+    try:
+        priv = subprocess.check_output(["wg", "genkey"], stderr=subprocess.DEVNULL).decode().strip()
+        pub = subprocess.check_output(["wg", "pubkey"], input=priv.encode(), stderr=subprocess.DEVNULL).decode().strip()
+    except (FileNotFoundError, subprocess.CalledProcessError) as e:
+        return jsonify({"error": "wg not found — install wireguard-tools on the server"}), 500
+
+    config_template = (
+        "[Interface]\n"
+        f"PrivateKey = {priv}\n"
+        "Address = 10.0.0.2/32\n"
+        "DNS = 1.1.1.1\n"
+        "\n"
+        "[Peer]\n"
+        "# Replace with your server's public key\n"
+        "PublicKey = <SERVER_PUBLIC_KEY>\n"
+        "AllowedIPs = 0.0.0.0/0, ::/0\n"
+        "# Replace with your server's IP:port\n"
+        "Endpoint = <SERVER_IP>:51820\n"
+        "PersistentKeepalive = 25\n"
+    )
+
+    return jsonify({
+        "private_key": priv,
+        "public_key": pub,
+        "config": config_template,
+    })
+
+
 @app.route("/api/status")
 def api_status():
     iface = active_interface()

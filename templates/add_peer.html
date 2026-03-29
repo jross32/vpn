@@ -31,7 +31,12 @@
     </div>
 
     <div class="form-group">
-      <label for="config">WireGuard Config</label>
+      <div class="config-label-row">
+        <label for="config">WireGuard Config</label>
+        <button type="button" id="gen-btn" class="btn btn-outline btn-sm" onclick="generateConfig()">
+          ⚡ Generate Config
+        </button>
+      </div>
       <textarea name="config" id="config" rows="18" placeholder="[Interface]
 PrivateKey = ...
 Address = 10.0.0.2/32
@@ -42,7 +47,16 @@ PublicKey = ...
 AllowedIPs = 0.0.0.0/0, ::/0
 Endpoint = 1.2.3.4:51820
 PersistentKeepalive = 25" required></textarea>
-      <small>Your full <code>wg-quick</code> compatible config. Kept locally — never sent anywhere.</small>
+      <small id="gen-note">Your full <code>wg-quick</code> compatible config. Kept locally — never sent anywhere.</small>
+    </div>
+
+    <!-- Generated public key display -->
+    <div id="pubkey-row" class="form-group" style="display:none">
+      <label>Your Public Key <small>(share this with your server admin)</small></label>
+      <div class="pubkey-box">
+        <code id="pubkey-val"></code>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="copyPubkey()">Copy</button>
+      </div>
     </div>
 
     <div class="form-actions">
@@ -61,4 +75,45 @@ PersistentKeepalive = 25" required></textarea>
     </ul>
   </div>
 </div>
+
+<script>
+async function generateConfig() {
+  const btn = document.getElementById('gen-btn');
+  const note = document.getElementById('gen-note');
+  btn.textContent = '⏳ Generating…';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/generate_keys');
+    const data = await res.json();
+
+    if (data.error) {
+      note.innerHTML = `<span style="color:var(--red)">${data.error}</span>`;
+      return;
+    }
+
+    document.getElementById('config').value = data.config;
+
+    // Show public key
+    document.getElementById('pubkey-val').textContent = data.public_key;
+    document.getElementById('pubkey-row').style.display = '';
+
+    note.innerHTML = '✅ Keys generated. Fill in <code>&lt;SERVER_PUBLIC_KEY&gt;</code> and <code>&lt;SERVER_IP&gt;</code>, then save.';
+    btn.textContent = '⚡ Regenerate';
+  } catch (e) {
+    note.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function copyPubkey() {
+  const val = document.getElementById('pubkey-val').textContent;
+  navigator.clipboard.writeText(val).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+}
+</script>
 {% endblock %}
