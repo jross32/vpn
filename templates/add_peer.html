@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Add Server — VPN Manager{% endblock %}
+
+{% block content %}
+<div class="add-peer-page">
+  <h1>Add WireGuard Server</h1>
+  <p class="subtitle">
+    Paste your WireGuard client config below. You can get configs from providers like
+    Mullvad, ProtonVPN, or your own self-hosted WireGuard server.
+  </p>
+
+  <form method="POST" class="peer-form card">
+    <div class="form-group">
+      <label for="location_id">Location</label>
+      <select name="location_id" id="location_id" required>
+        <option value="">— select —</option>
+        {% for loc_id, loc in locations.items() %}
+          <option value="{{ loc_id }}"
+            {% if request.args.get('location') == loc_id %}selected{% endif %}>
+            {{ loc.flag }} {{ loc.city }}, {{ loc.country }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="interface">Interface Name</label>
+      <input type="text" name="interface" id="interface" placeholder="e.g. wg0"
+             pattern="[a-zA-Z0-9_\-]+" required />
+      <small>The WireGuard interface name (no spaces, e.g. <code>wg0</code> or <code>vpn-nyc</code>).</small>
+    </div>
+
+    <div class="form-group">
+      <label for="config">WireGuard Config</label>
+      <textarea name="config" id="config" rows="18" placeholder="[Interface]
+PrivateKey = ...
+Address = 10.0.0.2/32
+DNS = 1.1.1.1
+
+[Peer]
+PublicKey = ...
+AllowedIPs = 0.0.0.0/0, ::/0
+Endpoint = 1.2.3.4:51820
+PersistentKeepalive = 25" required></textarea>
+      <small>Your full <code>wg-quick</code> compatible config. Kept locally — never sent anywhere.</small>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Configuration</button>
+      <a href="{{ url_for('locations') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+
+  <div class="card info-card">
+    <h2>How to get a WireGuard config</h2>
+    <ul>
+      <li><strong>Self-hosted:</strong> Use <code>setup_server.sh</code> on any VPS to spin up your own server and generate client configs.</li>
+      <li><strong>Mullvad VPN:</strong> Generate a WireGuard config from your Mullvad account dashboard.</li>
+      <li><strong>ProtonVPN:</strong> Download a WireGuard config from the ProtonVPN portal.</li>
+      <li><strong>IVPN, AzireVPN, etc.:</strong> Any WireGuard-compatible provider works.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

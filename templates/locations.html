@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Locations — VPN Manager{% endblock %}
+
+{% block content %}
+<div class="locations-page">
+  <div class="page-header">
+    <h1>Server Locations</h1>
+    <p class="subtitle">Choose where you want to appear. <a href="{{ url_for('add_peer') }}">Add your own server →</a></p>
+  </div>
+
+  <!-- Search / Filter -->
+  <div class="search-bar">
+    <input type="text" id="loc-search" placeholder="Search by city or country…" autocomplete="off" />
+  </div>
+
+  {% set ns = namespace(current_region=None) %}
+  {% for loc_id, loc in locations.items() %}
+    {% if loc.region != ns.current_region %}
+      {% if ns.current_region is not none %}</div>{% endif %}
+      {% set ns.current_region = loc.region %}
+      <h2 class="region-heading">{{ loc.region }}</h2>
+      <div class="location-grid">
+    {% endif %}
+
+    {% set has_peer = loc_id in peers %}
+    {% set is_connected = connected_location == loc_id %}
+
+    <div class="location-card {% if is_connected %}active{% elif not has_peer %}unconfigured{% endif %}"
+         data-name="{{ loc.city }} {{ loc.country }}" data-id="{{ loc_id }}">
+      <div class="loc-flag">{{ loc.flag }}</div>
+      <div class="loc-info">
+        <div class="loc-city">{{ loc.city }}</div>
+        <div class="loc-country">{{ loc.country }}</div>
+      </div>
+      <div class="loc-actions">
+        {% if is_connected %}
+          <span class="badge badge-connected">● Connected</span>
+          <form method="POST" action="{{ url_for('disconnect') }}" style="display:inline">
+            <button class="btn btn-sm btn-danger">Disconnect</button>
+          </form>
+        {% elif has_peer %}
+          <form method="POST" action="{{ url_for('connect', location_id=loc_id) }}">
+            <button class="btn btn-sm btn-primary">Connect</button>
+          </form>
+          <form method="POST" action="{{ url_for('remove_peer', location_id=loc_id) }}"
+                onsubmit="return confirm('Remove peer config for {{ loc.city }}?')">
+            <button class="btn btn-sm btn-ghost">Remove</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('add_peer') }}?location={{ loc_id }}" class="btn btn-sm btn-outline">Add Config</a>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+  </div><!-- close last region grid -->
+
+</div>
+
+<script>
+const search = document.getElementById('loc-search');
+search.addEventListener('input', () => {
+  const q = search.value.toLowerCase();
+  document.querySelectorAll('.location-card').forEach(card => {
+    const name = card.dataset.name.toLowerCase();
+    card.style.display = name.includes(q) ? '' : 'none';
+  });
+  // Hide region headings with no visible cards
+  document.querySelectorAll('.region-heading').forEach(h => {
+    let grid = h.nextElementSibling;
+    const visible = grid && [...grid.querySelectorAll('.location-card')].some(c => c.style.display !== 'none');
+    h.style.display = visible ? '' : 'none';
+    if (grid) grid.style.display = visible ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

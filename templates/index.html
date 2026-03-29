@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — VPN Manager{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+  <!-- Status Card -->
+  <div class="card status-card {% if active_iface %}connected{% else %}disconnected{% endif %}">
+    <div class="status-indicator">
+      <div class="status-dot"></div>
+      <span class="status-text">
+        {% if active_iface %}Connected{% else %}Not Connected{% endif %}
+      </span>
+    </div>
+
+    {% if active_iface %}
+      <p class="status-sub">Tunnel: <code>{{ active_iface }}</code></p>
+      {% if connected_location %}
+        <p class="status-sub">Location: configured</p>
+      {% endif %}
+    {% else %}
+      <p class="status-sub">Your traffic is <strong>not</strong> protected</p>
+    {% endif %}
+  </div>
+
+  <!-- IP Info Card -->
+  <div class="card ip-card">
+    <h2>Your Current Identity</h2>
+    <div class="ip-grid">
+      <div class="ip-field">
+        <label>IP Address</label>
+        <span class="ip-value" id="ip-addr">{{ ip_info.get('ip', 'unknown') }}</span>
+      </div>
+      <div class="ip-field">
+        <label>City</label>
+        <span>{{ ip_info.get('city', 'unknown') }}</span>
+      </div>
+      <div class="ip-field">
+        <label>Country</label>
+        <span>{{ ip_info.get('country', 'unknown') }}</span>
+      </div>
+      <div class="ip-field">
+        <label>Provider</label>
+        <span>{{ ip_info.get('org', 'unknown') }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="card actions-card">
+    {% if active_iface %}
+      <form method="POST" action="{{ url_for('disconnect') }}">
+        <button type="submit" class="btn btn-danger btn-lg">Disconnect VPN</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('locations') }}" class="btn btn-primary btn-lg">Choose a Location</a>
+    {% endif %}
+  </div>
+
+  <!-- WireGuard Status -->
+  {% if wg_status.raw %}
+  <div class="card wg-card">
+    <h2>WireGuard Status</h2>
+    <pre class="wg-output">{{ wg_status.raw }}</pre>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+// Auto-refresh IP info every 10s
+setInterval(async () => {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    const el = document.getElementById('ip-addr');
+    if (el && d.ip_info && d.ip_info.ip) el.textContent = d.ip_info.ip;
+  } catch(e) {}
+}, 10000);
+</script>
+{% endblock %}
